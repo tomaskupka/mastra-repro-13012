@@ -6,7 +6,7 @@ import { reviewerAgent } from '../agents/reviewer-agent';
 const reviewSchema = z.object({
   title: z.string(),
   author: z.string(),
-  rating: z.number().min(1).max(5),
+  rating: z.number().describe('Rating from 1 to 5'),
   themes: z.array(z.string()),
   summary: z.string(),
   recommendation: z.enum(['must-read', 'worth-reading', 'skip']),

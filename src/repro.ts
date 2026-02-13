@@ -19,7 +19,7 @@ import { reviewerAgent } from './mastra/agents/reviewer-agent';
 const reviewSchema = z.object({
   title: z.string(),
   author: z.string(),
-  rating: z.number().min(1).max(5),
+  rating: z.number().describe('Rating from 1 to 5'),
   themes: z.array(z.string()),
   summary: z.string(),
   recommendation: z.enum(['must-read', 'worth-reading', 'skip']),
@@ -90,8 +90,9 @@ async function main() {
   // Step 1 is correct (~35s, ~1.5K tokens). Step 2 sends tool results back
   // to the model, which then generates 10K-13K+ garbage tokens (3-5 min).
   //
-  // WARNING: Uncomment to reproduce. Slow (~3-5 min) and costly (~15K output tokens).
-  // await testCase('maxSteps:2 — runaway token generation in step 2', 2);
+  // Note: With this simple prompt, step 2 generates ~1K tokens (not 13K like with complex prompts).
+  // But it still demonstrates the unnecessary second API roundtrip.
+  await testCase('maxSteps:2 — unnecessary second API roundtrip', 2);
 
   console.log('\n\nDone.');
 }
