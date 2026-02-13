@@ -105,3 +105,8 @@ Drop `structuredOutput`, use `maxSteps: 1`, ask the model to return JSON in a co
 - `ai`: 5.0.116
 - `zod`: 3.25.76
 - Node.js 22+
+
+## Anthropic API Logs
+
+<!-- Attach screenshots or paste logs from https://console.anthropic.com/logs -->
+
