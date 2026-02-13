@@ -108,5 +108,8 @@ Drop `structuredOutput`, use `maxSteps: 1`, ask the model to return JSON in a co
 
 ## Anthropic API Logs
 
-<!-- Attach screenshots or paste logs from https://console.anthropic.com/logs -->
+| Test 1 | Test 2 |
+| --- | --- |
+| <img width="1264" height="675" alt="Screenshot 2026-02-13 at 13 01 38" src="https://github.com/user-attachments/assets/8ff13f5f-cf30-4db0-a2f6-b7d72c58cd80" /> | <img width="1269" height="680" alt="Screenshot 2026-02-13 at 13 02 27" src="https://github.com/user-attachments/assets/4e9eb2c4-90af-4647-a4dd-48a19809f6d1" /> |
+
 
