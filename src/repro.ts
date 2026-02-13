@@ -1,10 +1,13 @@
 /**
  * Reproduction for: https://github.com/mastra-ai/mastra/issues/13012
  *
- * `structuredOutput` + `generate()` causes runaway token generation in step 2
+ * `structuredOutput` + `agent.generate()` with memory causes:
+ *   Bug 1: maxSteps:1 → result.object is undefined despite valid tool call in step 1
+ *   Bug 2: maxSteps:2 (or default 5) → step 2 generates 10K+ garbage tokens
  *
- * Bug 1: maxSteps:2 (or default 5) → step 2 generates 10K+ garbage tokens
- * Bug 2: maxSteps:1 → result.object is undefined despite valid tool call in step 1
+ * Setup: Agent has Memory with workingMemory enabled (injects updateWorkingMemory tool).
+ *        Agent is called from inside a workflow step with structuredOutput.
+ *        No custom tools — only the framework-injected updateWorkingMemory tool.
  *
  * Run: npx tsx src/repro.ts
  * Requires: ANTHROPIC_API_KEY in .env
@@ -37,6 +40,10 @@ async function testCase(label: string, maxSteps: number) {
       {
         maxSteps,
         structuredOutput: { schema: reviewSchema },
+        memory: {
+          resource: 'test-project',
+          thread: `test-${Date.now()}`,
+        },
         onStepFinish: (step) => {
           const elapsed = Date.now() - start;
           console.log(`  [step] finishReason=${step.finishReason}, ` +
@@ -53,31 +60,40 @@ async function testCase(label: string, maxSteps: number) {
     console.log(`  result.text length: ${result.text?.length ?? 0}`);
 
     if (result.object) {
-      console.log(`  result.object.title: ${(result.object as z.infer<typeof reviewSchema>).title}`);
-      console.log(`  result.object.rating: ${(result.object as z.infer<typeof reviewSchema>).rating}`);
+      const review = result.object as z.infer<typeof reviewSchema>;
+      console.log(`  result.object.title: ${review.title}`);
+      console.log(`  result.object.rating: ${review.rating}`);
     }
   } catch (err: unknown) {
     const elapsed = Date.now() - start;
     const message = err instanceof Error ? err.message : String(err);
     console.log(`\n  FAILED after ${elapsed}ms`);
-    console.log(`  Error: ${message.slice(0, 300)}`);
+    console.log(`  Error: ${message.slice(0, 500)}`);
   }
 }
 
 async function main() {
   console.log('Mastra structuredOutput + generate() reproduction');
-  console.log(`@mastra/core version: see package.json`);
-  console.log(`Model: claude-sonnet-4-5-20250929`);
+  console.log('https://github.com/mastra-ai/mastra/issues/13012');
+  console.log('');
+  console.log('Setup: Agent with Memory (workingMemory enabled)');
+  console.log('       structuredOutput passed to generate()');
+  console.log('       No custom tools — only framework-injected updateWorkingMemory');
+  console.log('');
 
   // Test 1: maxSteps:1 → result.object should be populated but is undefined
+  // The model calls the structuredOutput tool correctly in step 1, but
+  // result.object comes back undefined.
   await testCase('maxSteps:1 — result.object is undefined', 1);
 
   // Test 2: maxSteps:2 → step 2 generates massive garbage output
-  // WARNING: This will be slow (~3-5 min) and expensive (~15K output tokens)
-  // Uncomment to reproduce:
+  // Step 1 is correct (~35s, ~1.5K tokens). Step 2 sends tool results back
+  // to the model, which then generates 10K-13K+ garbage tokens (3-5 min).
+  //
+  // WARNING: Uncomment to reproduce. Slow (~3-5 min) and costly (~15K output tokens).
   // await testCase('maxSteps:2 — runaway token generation in step 2', 2);
 
-  console.log('\n\nDone. See issue for full details.');
+  console.log('\n\nDone.');
 }
 
 main().catch(console.error);

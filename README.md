@@ -2,11 +2,18 @@
 
 **Issue**: https://github.com/mastra-ai/mastra/issues/13012
 
+## Setup
+
+- Agent with `Memory` (workingMemory enabled) — this injects the `updateWorkingMemory` tool automatically
+- `agent.generate()` called with `structuredOutput` option from inside a workflow step
+- **No custom tools** — only the framework-injected `updateWorkingMemory`
+- Model: `claude-sonnet-4-5-20250929`
+
 ## The Bugs
 
 ### Bug 1: `maxSteps: 1` — `result.object` is `undefined`
 
-When using `agent.generate()` with `structuredOutput` and `maxSteps: 1`, the model correctly calls the structured output tool in step 1 (valid JSON in tool call args), but `result.object` is `undefined`. The framework doesn't extract the structured data from the completed tool call.
+The model correctly calls the structuredOutput tool in step 1 (valid JSON in tool call args, `finishReason: 'tool-calls'`), but `result.object` is `undefined`. The framework doesn't extract the structured data from the completed tool call.
 
 ### Bug 2: `maxSteps: 2` (or default 5) — step 2 generates 10K+ garbage tokens
 
@@ -16,31 +23,20 @@ Step 1 completes correctly (~35s, ~1.5K output tokens, `finishReason: 'tool-call
 
 Capping output tokens on step 2 truncates the response mid-JSON, causing `STRUCEMA_VALIDATION_FAILED` because required fields are missing.
 
-## Environment
-
-- `@mastra/core`: 1.4.0
-- `@ai-sdk/anthropic`: latest
-- Model: `claude-sonnet-4-5-20250929`
-- Agent has one tool (`save-note`)
-- Node.js 22+
-
 ## Reproduce
 
 ```bash
-# 1. Clone and install
-git clone <this-repo>
+git clone https://github.com/tomaskupka/mastra-repro-13012.git
 cd mastra-repro-13012
 npm install
-
-# 2. Set API key
-cp .env.example .env
-# Edit .env with your ANTHROPIC_API_KEY
-
-# 3. Run reproduction (Bug 1: maxSteps:1 — result.object undefined)
-npx tsx src/repro.ts
+cp .env.example .env   # add ANTHROPIC_API_KEY
+npx tsx src/repro.ts    # runs Bug 1 by default
 ```
 
-To also reproduce Bug 2 (runaway tokens), uncomment the second test case in `src/repro.ts`. **Warning**: this will generate ~15K output tokens (~$0.20) and take 3-5 minutes.
+To also reproduce Bug 2 (runaway tokens), uncomment the second test case in `src/repro.ts`.
+**Warning**: generates ~15K output tokens and takes 3-5 minutes.
+
+You can also test via Mastra Studio: `npm run dev` → open the workflow → run with `{ "bookTitle": "Sapiens", "bookAuthor": "Yuval Noah Harari" }`.
 
 ### Expected output
 
@@ -64,3 +60,10 @@ Bug 2 (`maxSteps: 2`, uncommented):
 ## Workaround
 
 Drop `structuredOutput`, use `maxSteps: 1`, ask the model to return JSON in a code block, and parse from `result.text` with Zod validation.
+
+## Environment
+
+- `@mastra/core`: 1.4.0
+- `@mastra/memory`: 1.3.0
+- `@ai-sdk/anthropic`: latest
+- Node.js 22+
